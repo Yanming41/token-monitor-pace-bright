@@ -156,7 +156,6 @@ export async function activate(ctx) {
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 
   let latestRows = [];
-  const targets = new Map();
   let applying = false;
 
   const applyAll = () => {
@@ -166,15 +165,25 @@ export async function activate(ctx) {
       syncDarkClass();
       const byReset = buildWindowIndex(latestRows);
       const nowMs = Date.now();
-      for (const { target, native } of targets.values()) {
-        if (!native?.isConnected) continue;
-        if (target === 'main.limits.content') decorateLimitsPanel(native, byReset, nowMs);
-        else if (target === 'main.home.content') decorateHomePanel(native, byReset, nowMs);
-      }
+      const limitsPanel = document.getElementById('limitsPanel');
+      const homePanel = document.getElementById('homePanel');
+      if (limitsPanel?.isConnected) decorateLimitsPanel(limitsPanel, byReset, nowMs);
+      if (homePanel?.isConnected) decorateHomePanel(homePanel, byReset, nowMs);
     } finally {
       applying = false;
     }
   };
+
+  const panelObservers = [];
+  for (const panelId of ['limitsPanel', 'homePanel']) {
+    const panel = document.getElementById(panelId);
+    if (!panel) continue;
+    const obs = new MutationObserver(() => {
+      if (!applying) applyAll();
+    });
+    obs.observe(panel, { childList: true, subtree: true });
+    panelObservers.push(obs);
+  }
 
   let unsubData = null;
   let pendingLoad = null;
@@ -213,35 +222,20 @@ export async function activate(ctx) {
   ctx.onDispose(() => {
     clearInterval(timer);
     themeObserver.disconnect();
+    for (const obs of panelObservers) obs.disconnect();
     document.documentElement.classList.remove('tm-pace-dark');
     if (typeof unsubData === 'function') void unsubData();
   });
 
   return {
-    mount(container, context) {
-      let observer = null;
-      const attach = (c) => {
-        if (observer) observer.disconnect();
-        const native = c?.native;
-        const target = c?.target;
-        if (!native || !target) return;
-        targets.set(container, { target, native });
-        observer = new MutationObserver(() => {
-          if (!applying) applyAll();
-        });
-        observer.observe(native, { childList: true, subtree: true });
-        applyAll();
-        if (!latestRows.length) void loadInitial();
-      };
-      attach(context);
+    mount(_container, _context) {
+      applyAll();
+      if (!latestRows.length) void loadInitial();
       return {
-        update(nextContext) {
-          attach(nextContext);
+        update() {
+          applyAll();
         },
-        dispose() {
-          if (observer) observer.disconnect();
-          targets.delete(container);
-        }
+        dispose() {}
       };
     }
   };
