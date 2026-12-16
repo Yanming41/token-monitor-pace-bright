@@ -1,0 +1,41 @@
+{
+  "tmApi": 1,
+  "id": "pace-bright",
+  "version": "1.0.0",
+  "name": {
+    "en": "Pace Line & Bright Text",
+    "zh-CN": "参考线与高亮白字"
+  },
+  "description": {
+    "en": "Adds a standing white even-pace reference line on quota bars (including Claude Session/Weekly) and brightens dark-mode text & numbers.",
+    "zh-CN": "在额度进度条上常驻显示理论均速消耗参考线（含 Claude 周期兜底），并提亮深色模式下的白色数字与灰字。"
+  },
+  "author": "Yanming41",
+  "homepage": "https://github.com/Yanming41/token-monitor-pace-bright",
+  "engines": {
+    "tokenMonitor": ">=0.100.0"
+  },
+  "files": [
+    "ui.js",
+    "styles.css"
+  ],
+  "ui": "ui.js",
+  "css": [
+    "styles.css"
+  ],
+  "views": [
+    {
+      "id": "pace-decorator",
+      "title": {
+        "en": "Pace Line & Bright Text",
+        "zh-CN": "参考线与高亮白字"
+      },
+      "surfaces": [],
+      "targets": [
+        "main.limits.content",
+        "main.home.content"
+      ],
+      "mode": "decorate"
+    }
+  ]
+}
